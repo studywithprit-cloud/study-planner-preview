@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Study planner</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f7fa;color:#152c42;font:16px/1.5 system-ui;margin:0 auto;max-width:1060px;padding:4vw}
+h1{font-size:clamp(32px,5vw,54px);letter-spacing:-.05em;margin:0}h2{font-size:20px;margin:0 0 12px}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:18px}
+section{background:white;border:1px solid #dbe3e9;border-radius:15px;padding:22px;min-width:0;overflow:auto}
+#compare,#notes{grid-column:1/-1}input:not([type=checkbox]),textarea{display:block;width:100%;border:1px solid #adbdce;padding:10px;border-radius:7px;margin:9px 0;font:inherit}
+textarea{min-height:110px}button{border:0;font:inherit;background:#106357;color:white;padding:9px 16px;border-radius:7px;cursor:pointer}
+ul{list-style:none;padding:0}li{margin:9px 0}td{min-width:135px}th{text-align:left}
+</style></head><body><h1>Study planner</h1><p>Compare offers, plan deadlines and estimate costs. Save at the bottom of the page on a trusted device.</p><main>
+<section id="checklist">
+  <h2>✅ Progress Checklist</h2>
+  <div class="card">
+    <ul style="list-style:none;padding-left:0">
+      <li><input type="checkbox"> Finish coursework</li>
+      <li><input type="checkbox"> Prepare portfolio</li>
+      <li><input type="checkbox"> SAT Taken</li>
+      <li><input type="checkbox"> IELTS Taken</li>
+      <li><input type="checkbox"> Applications Submitted</li>
+      <li><input type="checkbox"> CSS Profile Submitted</li>
+    </ul>
+  </div>
+</section>
+<section id="cost">
+  <h2>💰 Cost Calculator</h2>
+  <div class="card">
+    <input id="tuition" placeholder="Annual Tuition ($)">
+    <input id="aid" placeholder="Scholarship %">
+    <button onclick="calcCost()">Calculate</button>
+    <p id="costResult"></p>
+  </div>
+</section>
+<section id="currency">
+  <h2>💱 USD → INR Converter</h2>
+  <div class="card">
+    <input id="usdAmount" placeholder="Amount in USD">
+    <input id="usdRate" placeholder="USD to INR Rate (e.g. 83)">
+    <button onclick="convertUSD()">Convert</button>
+    <p id="inrResult"></p>
+  </div>
+</section>
+<section id="docs">
+  <h2>🧾 Document Vault Checklist</h2>
+  <div class="card">
+    <ul style="list-style:none;padding-left:0">
+      <li><input type="checkbox"> Passport</li>
+      <li><input type="checkbox"> Academic Transcripts</li>
+      <li><input type="checkbox"> SAT Score Report</li>
+      <li><input type="checkbox"> IELTS Score Report</li>
+      <li><input type="checkbox"> CSS Profile</li>
+      <li><input type="checkbox"> Bank Statement (later)</li>
+      <li><input type="checkbox"> Recommendation Letters</li>
+    </ul>
+  </div>
+</section>
+<section id="deadlines">
+  <h2>⏰ Deadline Lock</h2>
+  <div class="card">
+    <input placeholder="SAT Test Date">
+    <input placeholder="IELTS Test Date">
+    <input placeholder="Application Deadline">
+    <input placeholder="Scholarship Deadline">
+  </div>
+</section>
+<section id="compare">
+  <h2>📊 University Comparison (Editable)</h2>
+  <div class="card">
+    <table>
+      <tr><th>University</th><th>Cost</th><th>Aid %</th><th>Final Cost</th><th>Verdict</th></tr>
+      <tr>
+        <td><input placeholder="School A"></td>
+        <td><input></td>
+        <td><input></td>
+        <td><input></td>
+        <td><input></td>
+      </tr>
+      <tr>
+        <td><input placeholder="School B"></td>
+        <td><input></td>
+        <td><input></td>
+        <td><input></td>
+        <td><input></td>
+      </tr>
+    </table>
+  </div>
+</section>
+<section id="offers">
+  <h2>🧾 Offers Log</h2>
+  <div class="card">
+    <input placeholder="University">
+    <input placeholder="Aid %">
+    <input placeholder="Deadline">
+  </div>
+</section>
+<section id="study">
+  <h2>📚 Study Tracker</h2>
+  <div class="card">
+    <input placeholder="SAT Score">
+    <input placeholder="IELTS Score">
+    <input placeholder="Weak Areas">
+  </div>
+</section>
+<section id="notes">
+  <h2> Local notes</h2>
+  <div class="card">
+    <p>Save all entries on this browser only. Storage is unencrypted. Do not include documents or personal identifiers.</p><textarea aria-label="Planning notes" id="notesBox" placeholder="Non-sensitive planning notes"></textarea>
+    <button class="btn" onclick="saveNotes()">Save all entries</button>
+  </div>
+</section></main>
+<script>
+function amount(raw) {
+  return raw.trim() === "" ? NaN : Number(raw);
+}
+function calcCost(){
+  const tuitionInput = document.getElementById('tuition');
+  const aidInput = document.getElementById('aid');
+  const resultBox = document.getElementById('costResult');
+
+  const tuition = amount(tuitionInput.value);
+  const aid = amount(aidInput.value);
+
+  if (!Number.isFinite(tuition) || !Number.isFinite(aid) || tuition < 0 || aid < 0 || aid > 100) {
+    resultBox.innerText = "⚠️ Enter nonnegative tuition and aid from 0 to 100%.";
+    return;
+  }
+
+  const final = tuition - tuition * (aid / 100);
+  if (!Number.isSafeInteger(Math.round(final * 400))) {
+    resultBox.textContent = "Amount too large for a reliable estimate.";
+    return;
+  }
+
+  resultBox.innerText =
+    `Final Annual Cost: $${final.toFixed(2)} | 4-Year Cost: $${(final * 4).toFixed(2)}`;
+}
+
+/* 💱 USD → INR CONVERTER (NEW FEATURE) */
+function convertUSD(){
+  const usd = amount(document.getElementById('usdAmount').value);
+  const rate = amount(document.getElementById('usdRate').value);
+  const out = document.getElementById('inrResult');
+
+  if (!Number.isFinite(usd) || !Number.isFinite(rate) || usd < 0 || rate <= 0) {
+    out.innerText = "⚠️ Enter valid USD amount and rate.";
+    return;
+  }
+
+  const inr = usd * rate;
+  if (!Number.isSafeInteger(Math.round(inr * 100))) {
+    out.textContent = "Amount too large for a reliable conversion.";
+    return;
+  }
+  out.innerText = `₹ ${inr.toLocaleString('en-IN')} INR`;
+}
+
+const key = "study.preview.v1";
+const fields = [...document.querySelectorAll("section input, #notesBox")];
+const statusBox = document.createElement("p");
+statusBox.setAttribute("role","status");
+document.getElementById("notesBox").after(statusBox);
+const ids = fields.map(field => field.id || field.closest("section").id + "-" +
+  [...field.closest("section").querySelectorAll("input")].indexOf(field));
+const forget = document.createElement("button");
+forget.type = "button";
+forget.className = "btn";
+forget.textContent = "Remove saved copy";
+forget.onclick = () => {
+  if (!confirm("Remove the saved copy on this device? The current form will stay open.")) return;
+  try {
+    localStorage.removeItem(key);
+    statusBox.textContent = "Saved copy removed. Close the tab to discard the open form.";
+  } catch { statusBox.textContent = "Could not remove the saved copy."; }
+};
+statusBox.after(forget);
+for (const field of fields) {
+  field.addEventListener("input", () => {
+    statusBox.textContent = "Unsaved changes. Save before leaving this page.";
+  });
+}
+function saveNotes() {
+  try {
+    const values = Object.fromEntries(fields.map((field,i) =>
+      [ids[i],field.type === "checkbox" ? field.checked : field.value]));
+    localStorage.setItem(key,JSON.stringify(values));
+    statusBox.textContent = "Saved on this browser.";
+  } catch {
+    statusBox.textContent = "Storage unavailable. Copy your entries before closing.";
+  }
+}
+try {
+  const saved = JSON.parse(localStorage.getItem(key) || "{}");
+  fields.forEach((field,i) => {
+    const value = saved[ids[i]];
+    if (field.type === "checkbox" && typeof value === "boolean") field.checked = value;
+    else if (typeof value === "string") field.value = value;
+  });
+} catch {
+  statusBox.textContent = "Saved entries unavailable. You can still use the planner.";
+}
+
+</script></body></html>
